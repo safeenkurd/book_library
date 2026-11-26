@@ -61,15 +61,30 @@ class BookProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  String _loadError = '';
+  String get loadError => _loadError;
+  set loadError(String value) {
+    _loadError = value;
+    notifyListeners();
+  }
+
+  bool get hasBooks => books.isNotEmpty;
+  bool get hasLoadError => loadError.isNotEmpty;
+
   Future loadBooks() async {
     loading = true;
+    loadError = '';
     try {
       final data = await BookController().loadCatalog();
       books = List.from(data['books'] ?? []);
       categories = List.from(data['categories'] ?? []);
-    } catch (_) {
+      if (books.isEmpty) {
+        loadError = 'No books found in the library catalog.';
+      }
+    } catch (e) {
       books = [];
       categories = [];
+      loadError = 'Could not load books. Check assets and try again.';
     }
     loading = false;
   }

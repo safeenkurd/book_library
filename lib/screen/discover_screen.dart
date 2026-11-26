@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../storage/book_provider.dart';
 import '../utility/converter.dart';
 import '../utility/static_data.dart';
+import '../widget/app/empty_state_widget.dart';
 import '../widget/book/book_cover_widget.dart';
 import '../widget/book/book_open_route.dart';
 import '../widget/discover/filter_bottom_sheet_widget.dart';
@@ -123,80 +124,106 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             ),
           ),
           Expanded(
-            child: GridView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 20,
-                crossAxisSpacing: 16,
-                childAspectRatio: 0.58,
-              ),
-              itemCount: paged.length + (bp.discoverHasMore ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index >= paged.length) {
-                  return Center(
-                    child: bp.discoverLoadingMore
-                        ? SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: hexToColor(colorAccent),
-                            ),
-                          )
-                        : TextButton(
-                            onPressed: bp.loadMoreDiscover,
-                            child: Text(
-                              'More',
-                              style: Theme.of(context).textTheme.labelLarge,
-                            ),
-                          ),
-                  );
-                }
-
-                final book = Map<String, dynamic>.from(paged[index] as Map);
-                final tag = bookHeroTag(book, scope: 'discover-$index');
-                return GestureDetector(
-                  onTap: () =>
-                      openBookWithAnimation(context, book, heroTag: tag),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            return BookCoverWidget(
-                              book: book,
-                              width: constraints.maxWidth,
-                              height: constraints.maxWidth * 1.5,
-                              heroTag: tag,
-                            );
-                          },
+            child: !bp.hasBooks
+                ? EmptyStateWidget(
+                    title: 'No books yet',
+                    message: bp.hasLoadError
+                        ? bp.loadError
+                        : 'Your library is empty.',
+                    onRetry: () => bp.loadBooks(),
+                  )
+                : total == 0
+                    ? EmptyStateWidget(
+                        title: 'No matches',
+                        message: 'Try another search or clear filters.',
+                        icon: Icons.search_off_rounded,
+                        retryLabel: 'Clear filters',
+                        onRetry: bp.clearFilters,
+                      )
+                    : GridView.builder(
+                        controller: _scrollController,
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 20,
+                          crossAxisSpacing: 16,
+                          childAspectRatio: 0.58,
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        book['title']?.toString() ?? '',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontSize: 14,
-                              height: 1.2,
+                        itemCount:
+                            paged.length + (bp.discoverHasMore ? 1 : 0),
+                        itemBuilder: (context, index) {
+                          if (index >= paged.length) {
+                            return Center(
+                              child: bp.discoverLoadingMore
+                                  ? SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: hexToColor(colorAccent),
+                                      ),
+                                    )
+                                  : TextButton(
+                                      onPressed: bp.loadMoreDiscover,
+                                      child: Text(
+                                        'More',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelLarge,
+                                      ),
+                                    ),
+                            );
+                          }
+
+                          final book =
+                              Map<String, dynamic>.from(paged[index] as Map);
+                          final tag =
+                              bookHeroTag(book, scope: 'discover-$index');
+                          return GestureDetector(
+                            onTap: () => openBookWithAnimation(
+                              context,
+                              book,
+                              heroTag: tag,
                             ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: LayoutBuilder(
+                                    builder: (context, constraints) {
+                                      return BookCoverWidget(
+                                        book: book,
+                                        width: constraints.maxWidth,
+                                        height: constraints.maxWidth * 1.5,
+                                        heroTag: tag,
+                                      );
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  book['title']?.toString() ?? '',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(fontSize: 14, height: 1.2),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  book['author']?.toString() ?? '',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style:
+                                      Theme.of(context).textTheme.bodyMedium,
+                                ),
+                              ],
+                            ),
+                          );
+                        },
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        book['author']?.toString() ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
           ),
         ],
       ),

@@ -5,6 +5,7 @@ import '../storage/app_provider.dart';
 import '../storage/book_provider.dart';
 import '../utility/converter.dart';
 import '../utility/static_data.dart';
+import '../widget/app/empty_state_widget.dart';
 import '../widget/book/book_shelf_widget.dart';
 import '../widget/home/featured_header_widget.dart';
 
@@ -17,6 +18,19 @@ class HomeScreen extends StatelessWidget {
     final bookProvider = Provider.of<BookProvider>(context);
     final appProvider = Provider.of<AppProvider>(context);
     final opened = bookProvider.recentlyOpenedBooks(appProvider);
+
+    if (!bookProvider.hasBooks) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Home')),
+        body: EmptyStateWidget(
+          title: 'No books yet',
+          message: bookProvider.hasLoadError
+              ? bookProvider.loadError
+              : 'Your library is empty.',
+          onRetry: () => bookProvider.loadBooks(),
+        ),
+      );
+    }
 
     return Scaffold(
       body: CustomScrollView(
